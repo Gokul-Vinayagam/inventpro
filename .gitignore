@@ -1,0 +1,44 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Virtual environments
+venv/
+.venv/
+env/
+
+# Local databases, backups & runtime state
+*.db
+*.sqlite
+*.sqlite3
+instance/
+backups/
+uploads/
+.secret_key
+.env
+.env.*
+
+# Build & packaging artifacts (never commit binaries)
+build/
+dist/
+installer_output/
+output/
+*.spec
+*.exe
+*.zip
+*.msi
+
+# IDE & OS
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+desktop.ini

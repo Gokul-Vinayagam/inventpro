@@ -1,6 +1,12 @@
 """Shared pytest fixtures for InventPro tests."""
 
 import os
+from pathlib import Path
+import sys
+
+ROOT_DIR = str(Path(__file__).resolve().parent.parent)
+if ROOT_DIR not in sys.path:
+    sys.path.insert(0, ROOT_DIR)
 
 os.environ.setdefault("INVENTPRO_SKIP_AUTO_APP", "1")
 os.environ.setdefault("INVENTPRO_NO_BROWSER", "1")

@@ -1,0 +1,101 @@
+{% extends 'base.html' %}
+{% block title %}Suppliers{% endblock %}
+{% block page_title %}Supplier Management{% endblock %}
+{% block content %}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <span class="text-muted">{{ suppliers|length }} supplier(s) registered</span>
+  <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addSupplierModal">
+    <i class="bi bi-plus-circle me-1"></i>Add Supplier
+  </button>
+</div>
+
+{% if suppliers %}
+<div class="card">
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="table table-hover mb-0">
+        <thead>
+          <tr><th>#</th><th>Name</th><th>Phone</th><th>Email</th><th>Address</th><th>Notes</th><th>Added</th><th class="text-center">Actions</th></tr>
+        </thead>
+        <tbody>
+          {% for s in suppliers %}
+          <tr>
+            <td class="text-muted small">{{ loop.index }}</td>
+            <td><strong>{{ s.name }}</strong></td>
+            <td>{{ s.phone or '—' }}</td>
+            <td>{{ s.email or '—' }}</td>
+            <td>{{ s.address or '—' }}</td>
+            <td>{{ s.notes or '—' }}</td>
+            <td class="small text-muted">{{ s.created_at.strftime('%d %b %Y') }}</td>
+            <td class="text-center">
+              <div class="d-flex gap-1 justify-content-center">
+                <a href="{{ url_for('supplier.edit', sid=s.id) }}" class="btn btn-sm btn-outline-primary">
+                  <i class="bi bi-pencil"></i>
+                </a>
+                <form method="POST" action="{{ url_for('supplier.delete', sid=s.id) }}"
+                      onsubmit="return confirm('Delete supplier {{ s.name }}? Products linked to this supplier will be unlinked.')">
+                  <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+                </form>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% else %}
+<div class="text-center py-5 text-muted">
+  <i class="bi bi-truck fs-1 d-block mb-3 text-secondary"></i>
+  <h5>No suppliers added yet</h5>
+  <p>Add suppliers here, then link them to products.</p>
+  <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addSupplierModal">
+    <i class="bi bi-plus-circle me-1"></i>Add First Supplier
+  </button>
+</div>
+{% endif %}
+
+<!-- Add Supplier Modal -->
+<div class="modal fade" id="addSupplierModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title"><i class="bi bi-truck me-2"></i>Add Supplier</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <form method="POST" action="{{ url_for('supplier.add') }}">
+        <div class="modal-body">
+          <div class="mb-3">
+            <label class="form-label">Supplier Name *</label>
+            <input type="text" name="name" class="form-control" required placeholder="e.g. ABC Distributors">
+          </div>
+          <div class="row g-2">
+            <div class="col-6">
+              <label class="form-label">Phone</label>
+              <input type="text" name="phone" class="form-control" placeholder="Phone number">
+            </div>
+            <div class="col-6">
+              <label class="form-label">Email</label>
+              <input type="email" name="email" class="form-control" placeholder="Email address">
+            </div>
+          </div>
+          <div class="mt-2 mb-3">
+            <label class="form-label">Address</label>
+            <textarea name="address" class="form-control" rows="2" placeholder="Full address"></textarea>
+          </div>
+          <div class="mb-2">
+            <label class="form-label">Notes</label>
+            <textarea name="notes" class="form-control" rows="2" placeholder="Any extra notes"></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-primary"><i class="bi bi-save me-1"></i>Save Supplier</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

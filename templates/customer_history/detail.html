@@ -1,0 +1,110 @@
+{% extends 'base.html' %}
+{% block title %}{{ customer_name }}{% endblock %}
+{% block page_title %}{{ customer_name }} — Purchase History{% endblock %}
+{% block content %}
+
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+  <a href="{{ url_for('customer_history.index') }}" class="btn btn-outline-secondary">
+    <i class="bi bi-arrow-left me-1"></i>Back
+  </a>
+  <form method="POST" action="{{ url_for('customer_history.delete_customer', phone=phone) }}"
+        onsubmit="return confirm('Clear history for {{ customer_name }}? Bills are kept but phone is unlinked.')">
+    <button class="btn btn-outline-danger"><i class="bi bi-trash me-1"></i>Clear History</button>
+  </form>
+</div>
+
+<!-- Summary Cards -->
+<div class="row g-3 mb-4">
+  <div class="col-md-3">
+    <div class="stat-card stat-blue">
+      <div class="stat-icon"><i class="bi bi-person"></i></div>
+      <div class="stat-value" style="font-size:1rem;">{{ customer_name }}</div>
+      <div class="stat-label">{{ phone }}</div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="stat-card stat-purple">
+      <div class="stat-icon"><i class="bi bi-receipt"></i></div>
+      <div class="stat-value">{{ bills|length }}</div>
+      <div class="stat-label">Total Bills</div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="stat-card stat-green">
+      <div class="stat-icon"><i class="bi bi-cash-stack"></i></div>
+      <div class="stat-value">₹{{ "%.0f"|format(total_spent) }}</div>
+      <div class="stat-label">Total Spent</div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="stat-card stat-orange">
+      <div class="stat-icon"><i class="bi bi-calendar-check"></i></div>
+      <div class="stat-value">{{ bills[0].bill_date.strftime('%d %b') }}</div>
+      <div class="stat-label">Last Visit</div>
+    </div>
+  </div>
+</div>
+
+<!-- Invoice History -->
+<div class="card mb-3">
+  <div class="card-header"><i class="bi bi-journal-text me-2 text-primary"></i>Invoice History</div>
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="table table-hover mb-0">
+        <thead>
+          <tr><th>Bill No.</th><th>Date</th><th>Items</th><th>Subtotal</th><th>Discount</th><th>Total</th><th>Action</th></tr>
+        </thead>
+        <tbody>
+          {% for b in bills %}
+          <tr>
+            <td><strong class="text-primary">{{ b.bill_number }}</strong></td>
+            <td>{{ b.bill_date.strftime('%d %b %Y, %H:%M') }}</td>
+            <td><span class="badge bg-secondary">{{ b.items|length }}</span></td>
+            <td>₹{{ "%.2f"|format(b.subtotal) }}</td>
+            <td>{% if b.discount > 0 %}<span class="text-danger">-₹{{ "%.2f"|format(b.discount) }}</span>{% else %}—{% endif %}</td>
+            <td><strong class="text-success">₹{{ "%.2f"|format(b.final_total) }}</strong></td>
+            <td>
+              <a href="{{ url_for('billing.view_bill', bill_id=b.id) }}" class="btn btn-sm btn-outline-primary">
+                <i class="bi bi-eye"></i>
+              </a>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Products Purchased -->
+<div class="card">
+  <div class="card-header"><i class="bi bi-box-seam me-2 text-success"></i>Products Purchased (All Time)</div>
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      {% set all_items = [] %}
+      {% for b in bills %}{% for item in b.items %}{% set _ = all_items.append(item) %}{% endfor %}{% endfor %}
+      {% if all_items %}
+      <table class="table table-sm mb-0">
+        <thead><tr><th>Bill</th><th>Date</th><th>Product</th><th>Qty</th><th>Unit Price</th><th>Total</th></tr></thead>
+        <tbody>
+          {% for b in bills %}
+          {% for item in b.items %}
+          <tr>
+            <td class="small text-muted">{{ b.bill_number }}</td>
+            <td class="small text-muted">{{ b.bill_date.strftime('%d %b %Y') }}</td>
+            <td>{{ item.product_name }}</td>
+            <td>{{ item.quantity }}</td>
+            <td>₹{{ "%.2f"|format(item.unit_price) }}</td>
+            <td>₹{{ "%.2f"|format(item.total_price) }}</td>
+          </tr>
+          {% endfor %}
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <div class="text-center py-3 text-muted">No item details found.</div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

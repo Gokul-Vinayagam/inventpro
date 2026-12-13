@@ -1,0 +1,70 @@
+{% extends 'base.html' %}
+{% block title %}Customer History{% endblock %}
+{% block page_title %}Customer Purchase History{% endblock %}
+{% block content %}
+
+<div class="alert alert-info small">
+  <i class="bi bi-info-circle me-2"></i>
+  Customer history is built from billing records where a <b>phone number</b> was entered.
+  To track a customer, enter their phone number when creating a bill.
+</div>
+
+{% if customers %}
+<div class="card">
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="table table-hover mb-0">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Customer Name</th>
+            <th>Phone</th>
+            <th>Total Bills</th>
+            <th>Total Spent</th>
+            <th>Last Visit</th>
+            <th class="text-center">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for c in customers %}
+          <tr>
+            <td class="text-muted small">{{ loop.index }}</td>
+            <td>
+              <a href="{{ url_for('customer_history.detail', phone=c.customer_phone) }}" class="fw-bold text-primary text-decoration-none">
+                {{ c.customer_name }}
+              </a>
+            </td>
+            <td>{{ c.customer_phone }}</td>
+            <td><span class="badge bg-primary">{{ c.bill_count }}</span></td>
+            <td><strong class="text-success">₹{{ "%.2f"|format(c.total_spent) }}</strong></td>
+            <td class="small text-muted">{{ c.last_visit.strftime('%d %b %Y') }}</td>
+            <td class="text-center">
+              <div class="d-flex gap-1 justify-content-center">
+                <a href="{{ url_for('customer_history.detail', phone=c.customer_phone) }}"
+                   class="btn btn-sm btn-outline-primary"><i class="bi bi-eye"></i></a>
+                <form method="POST"
+                      action="{{ url_for('customer_history.delete_customer', phone=c.customer_phone) }}"
+                      onsubmit="return confirm('Clear history for {{ c.customer_name }}? Bills will be kept but phone will be removed.')">
+                  <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+                </form>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div class="card-footer text-muted small">{{ customers|length }} customer(s) with purchase history</div>
+</div>
+{% else %}
+<div class="text-center py-5 text-muted">
+  <i class="bi bi-people fs-1 d-block mb-3 text-secondary"></i>
+  <h5>No customer history yet</h5>
+  <p>When creating a bill, enter a phone number to start tracking customer purchase history.</p>
+  <a href="{{ url_for('billing.index') }}" class="btn btn-primary">
+    <i class="bi bi-receipt me-1"></i>Create a Bill
+  </a>
+</div>
+{% endif %}
+{% endblock %}

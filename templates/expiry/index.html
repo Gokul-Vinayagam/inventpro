@@ -1,0 +1,122 @@
+{% extends 'base.html' %}
+{% block title %}Expiry Alerts{% endblock %}
+{% block page_title %}Expiry Alerts{% endblock %}
+{% block content %}
+
+{% if not exp_5 and not exp_10 and not expired %}
+<div class="alert alert-success d-flex align-items-center gap-2">
+  <i class="bi bi-check-circle-fill fs-5"></i>
+  <div>No expiry alerts right now. To track expiry, go to
+    <a href="{{ url_for('products.index') }}">Products</a> and set an expiry date on any product.</div>
+</div>
+{% endif %}
+
+{% if expired %}
+<div class="card mb-3 border-danger">
+  <div class="card-header bg-danger text-white fw-semibold">
+    <i class="bi bi-exclamation-octagon-fill me-2"></i>Already Expired
+    <span class="badge bg-white text-danger ms-2">{{ expired|length }}</span>
+  </div>
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="table table-sm mb-0">
+        <thead><tr><th>Product</th><th>Category</th><th>Stock</th><th>Expiry Date</th><th>Status</th><th class="text-center">Action</th></tr></thead>
+        <tbody>
+          {% for p in expired %}
+          {% set days = (p.expiry_date - today).days %}
+          <tr class="table-danger">
+            <td><strong>{{ p.name }}</strong>{% if p.model %}<br><small class="text-muted">{{ p.model }}</small>{% endif %}</td>
+            <td>{{ p.category or '—' }}</td>
+            <td><span class="badge bg-secondary">{{ p.quantity }}</span></td>
+            <td><strong>{{ p.expiry_date.strftime('%d %b %Y') }}</strong></td>
+            <td><span class="badge bg-danger">Expired {{ (-days) }} day(s) ago</span></td>
+            <td class="text-center">
+              <form method="POST" action="{{ url_for('expiry.delete_product', product_id=p.id) }}"
+                    onsubmit="return confirm('Permanently delete product {{ p.name }}?')">
+                <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+              </form>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+{% if exp_5 %}
+<div class="card mb-3 border-warning">
+  <div class="card-header bg-warning text-dark fw-semibold">
+    <i class="bi bi-alarm-fill me-2"></i>Expiring Within 5 Days
+    <span class="badge bg-dark ms-2">{{ exp_5|length }}</span>
+  </div>
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="table table-sm mb-0">
+        <thead><tr><th>Product</th><th>Category</th><th>Stock</th><th>Expiry Date</th><th>Days Left</th><th class="text-center">Action</th></tr></thead>
+        <tbody>
+          {% for p in exp_5 %}
+          {% set days = (p.expiry_date - today).days %}
+          <tr class="table-warning">
+            <td><strong>{{ p.name }}</strong>{% if p.model %}<br><small class="text-muted">{{ p.model }}</small>{% endif %}</td>
+            <td>{{ p.category or '—' }}</td>
+            <td><span class="badge bg-secondary">{{ p.quantity }}</span></td>
+            <td><strong>{{ p.expiry_date.strftime('%d %b %Y') }}</strong></td>
+            <td><span class="badge bg-danger fs-6">{{ days }} day(s)</span></td>
+            <td class="text-center">
+              <form method="POST" action="{{ url_for('expiry.delete_product', product_id=p.id) }}"
+                    onsubmit="return confirm('Permanently delete product {{ p.name }}?')">
+                <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+              </form>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+{% if exp_10 %}
+<div class="card mb-3 border-info">
+  <div class="card-header bg-info text-white fw-semibold">
+    <i class="bi bi-calendar-event me-2"></i>Expiring in 6–10 Days
+    <span class="badge bg-white text-info ms-2">{{ exp_10|length }}</span>
+  </div>
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="table table-sm mb-0">
+        <thead><tr><th>Product</th><th>Category</th><th>Stock</th><th>Expiry Date</th><th>Days Left</th><th class="text-center">Action</th></tr></thead>
+        <tbody>
+          {% for p in exp_10 %}
+          {% set days = (p.expiry_date - today).days %}
+          <tr>
+            <td><strong>{{ p.name }}</strong>{% if p.model %}<br><small class="text-muted">{{ p.model }}</small>{% endif %}</td>
+            <td>{{ p.category or '—' }}</td>
+            <td><span class="badge bg-secondary">{{ p.quantity }}</span></td>
+            <td><strong>{{ p.expiry_date.strftime('%d %b %Y') }}</strong></td>
+            <td><span class="badge bg-info text-dark fs-6">{{ days }} day(s)</span></td>
+            <td class="text-center">
+              <form method="POST" action="{{ url_for('expiry.delete_product', product_id=p.id) }}"
+                    onsubmit="return confirm('Permanently delete product {{ p.name }}?')">
+                <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+              </form>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<div class="alert alert-secondary small">
+  <i class="bi bi-info-circle me-1"></i>
+  <b>Read-only alert system.</b> No inventory quantities are changed here.
+  To set expiry dates, go to <a href="{{ url_for('products.index') }}">Products</a> and edit a product.
+  The delete button permanently removes the product from inventory.
+</div>
+{% endblock %}

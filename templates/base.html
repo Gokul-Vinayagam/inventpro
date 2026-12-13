@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{% block title %}InventPro{% endblock %} — InventPro</title>
+<link rel="icon" href="{{ url_for('static', filename='img/icon.ico') }}">
+<link href="{{ url_for('static', filename='vendor/bootstrap/css/bootstrap.min.css') }}" rel="stylesheet">
+<link href="{{ url_for('static', filename='vendor/bootstrap-icons/bootstrap-icons.min.css') }}" rel="stylesheet">
+<link href="{{ url_for('static', filename='css/main.css') }}" rel="stylesheet">
+{% block head %}{% endblock %}
+</head>
+<body>
+
+{% if current_user.is_authenticated %}
+<div class="sidebar" id="sidebar">
+  <div class="sidebar-brand">
+    <i class="bi bi-boxes"></i><span>InventPro</span>
+  </div>
+  <nav class="sidebar-nav">
+    <a href="{{ url_for('dashboard.index') }}" class="nav-link {% if request.endpoint=='dashboard.index' %}active{% endif %}">
+      <i class="bi bi-speedometer2"></i><span>Dashboard</span></a>
+    <a href="{{ url_for('products.index') }}" class="nav-link {% if 'products' in request.endpoint %}active{% endif %}">
+      <i class="bi bi-box-seam"></i><span>Products</span></a>
+    <a href="{{ url_for('billing.index') }}" class="nav-link {% if request.endpoint=='billing.index' %}active{% endif %}">
+      <i class="bi bi-receipt"></i><span>New Bill</span></a>
+    <a href="{{ url_for('billing.list_bills') }}" class="nav-link {% if request.endpoint=='billing.list_bills' %}active{% endif %}">
+      <i class="bi bi-journal-text"></i><span>Bills List</span></a>
+    <a href="{{ url_for('analytics.index') }}" class="nav-link {% if 'analytics' in request.endpoint %}active{% endif %}">
+      <i class="bi bi-bar-chart-line"></i><span>Analytics</span></a>
+    <a href="{{ url_for('lending.index') }}" class="nav-link {% if 'lending' in request.endpoint %}active{% endif %}">
+      <i class="bi bi-people"></i><span>Lending</span></a>
+    <a href="{{ url_for('restock.index') }}" class="nav-link {% if 'restock' in request.endpoint %}active{% endif %}">
+      <i class="bi bi-bell"></i><span>Restock Reminder</span></a>
+    <a href="{{ url_for('expiry.index') }}" class="nav-link {% if 'expiry' in request.endpoint %}active{% endif %}">
+      <i class="bi bi-calendar-x"></i><span>Expiry Alerts</span></a>
+    <a href="{{ url_for('supplier.index') }}" class="nav-link {% if 'supplier' in request.endpoint %}active{% endif %}">
+      <i class="bi bi-truck"></i><span>Suppliers</span></a>
+    <a href="{{ url_for('customer_history.index') }}" class="nav-link {% if 'customer_history' in request.endpoint %}active{% endif %}">
+      <i class="bi bi-clock-history"></i><span>Cust. History</span></a>
+    <div class="sidebar-divider"></div>
+    <a href="{{ url_for('backup') }}" class="nav-link">
+      <i class="bi bi-cloud-download"></i><span>Backup DB</span></a>
+    <a href="{{ url_for('auth.logout') }}" class="nav-link text-danger">
+      <i class="bi bi-box-arrow-left"></i><span>Logout</span></a>
+  </nav>
+  <div class="sidebar-user">
+    <i class="bi bi-person-circle"></i><span>{{ current_user.username }}</span>
+  </div>
+</div>
+
+<div class="main-content" id="main-content">
+  <div class="topbar">
+    <button class="btn btn-sm btn-outline-secondary" id="sidebar-toggle"><i class="bi bi-list"></i></button>
+    <h5 class="topbar-title mb-0">{% block page_title %}{% endblock %}</h5>
+    <div class="ms-auto d-flex align-items-center gap-2">
+      <span class="badge bg-primary">{{ current_user.username }}</span>
+    </div>
+  </div>
+  <div class="content-area">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}{% for cat,msg in messages %}
+        <div class="alert alert-{{cat}} alert-dismissible fade show">{{msg}}
+          <button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+      {% endfor %}{% endif %}
+    {% endwith %}
+    {% block content %}{% endblock %}
+  </div>
+</div>
+
+{% else %}
+<div class="auth-wrapper">
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      <div style="position:fixed;top:20px;right:20px;z-index:9999;min-width:300px;">
+        {% for cat,msg in messages %}
+          <div class="alert alert-{{cat}} alert-dismissible fade show">{{msg}}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  {% endwith %}
+  {% block auth_content %}{% endblock %}
+</div>
+{% endif %}
+
+<!-- FEATURE 11: Footer credit -->
+<div class="footer-credit">Powered by Gokul</div>
+
+<script src="{{ url_for('static', filename='vendor/bootstrap/js/bootstrap.bundle.min.js') }}"></script>
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,108 @@
+{% extends 'base.html' %}
+{% block title %}Restock Reminder{% endblock %}
+{% block page_title %}Restock Reminder{% endblock %}
+{% block content %}
+<div class="alert alert-info small"><i class="bi bi-info-circle me-2"></i>
+  <b>Restock Reminder</b> — Adding reminders here does <b>NOT</b> change stock quantity. Planning tool only.</div>
+<div class="row g-3">
+  <div class="col-xl-4">
+    <div class="card">
+      <div class="card-header"><i class="bi bi-bell me-2 text-primary"></i>Add Reminder</div>
+      <div class="card-body">
+        <form method="POST" action="{{ url_for('restock.add') }}">
+          <div class="mb-3"><label class="form-label">Product *</label>
+            <select name="product_id" class="form-select" required id="rr-product">
+              <option value="">— Select —</option>
+              {% for p in products %}
+              <option value="{{ p.id }}" data-cost="{{ p.cost_price }}"
+                {% if p.quantity <= p.restock_threshold %}data-low="1"{% endif %}>
+                {{ p.name }}{% if p.quantity <= p.restock_threshold %} ⚠️{% endif %} (Stock: {{ p.quantity }})
+              </option>{% endfor %}
+            </select></div>
+          <div class="mb-3"><label class="form-label">Quantity Needed</label>
+            <input type="number" name="quantity_needed" id="rr-qty" class="form-control" min="1" required></div>
+          <div class="mb-3"><label class="form-label">Purchase Price (₹)</label>
+            <input type="number" name="purchase_price" id="rr-price" class="form-control" min="0" step="0.01" value="0"></div>
+          <div class="mb-3"><label class="form-label">Est. Total Cost</label>
+            <div class="form-control bg-light fw-bold text-primary" id="rr-total">₹0.00</div></div>
+          <div class="mb-3"><label class="form-label">Supplier</label>
+            <input type="text" name="supplier" class="form-control" placeholder="Supplier name"></div>
+          <div class="mb-3"><label class="form-label">Note</label>
+            <input type="text" name="note" class="form-control"></div>
+          <button type="submit" class="btn btn-primary w-100"><i class="bi bi-bell-plus me-2"></i>Add Reminder</button>
+        </form>
+      </div>
+    </div>
+  </div>
+  <div class="col-xl-8">
+    {% if low_stock %}
+    <div class="card mb-3 border-warning">
+      <div class="card-header bg-warning text-dark"><i class="bi bi-exclamation-triangle-fill me-2"></i>Low Stock Items ({{ low_stock|length }})</div>
+      <div class="card-body p-0">
+        <table class="table table-sm mb-0">
+          <thead><tr><th>Product</th><th>Stock</th><th>Threshold</th><th>Needed</th></tr></thead>
+          <tbody>{% for p in low_stock %}
+            <tr class="{% if p.quantity==0 %}table-danger{% else %}table-warning{% endif %}">
+              <td><strong>{{ p.name }}</strong></td>
+              <td><span class="badge {% if p.quantity==0 %}bg-danger{% else %}bg-warning text-dark{% endif %}">{{ p.quantity }}</span></td>
+              <td>{{ p.restock_threshold }}</td>
+              <td>+{{ [p.restock_threshold - p.quantity, 0]|max }}</td>
+            </tr>{% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    {% endif %}
+    <div class="card">
+      <div class="card-header d-flex justify-content-between">
+        <span><i class="bi bi-list-check me-2"></i>Reminder List</span>
+        <span class="badge bg-secondary">{{ reminders|length }}</span>
+      </div>
+      <div class="card-body p-0">
+        {% if reminders %}
+        <table class="table table-hover table-sm mb-0">
+          <thead><tr><th>Product</th><th>Qty</th><th>Price</th><th>Total</th><th>Supplier</th><th>Status</th><th>Actions</th></tr></thead>
+          <tbody>{% for r in reminders %}
+            <tr class="{% if r.is_done %}table-success{% endif %}">
+              <td><strong>{{ r.product.name if r.product else r.product_name }}</strong></td>
+              <td>{{ r.quantity_needed }}</td>
+              <td>₹{{ "%.2f"|format(r.purchase_price) }}</td>
+              <td>₹{{ "%.2f"|format(r.total_cost) }}</td>
+              <td>{{ r.supplier or '—' }}</td>
+              <td>{% if r.is_done %}<span class="badge bg-success">Done</span>{% else %}<span class="badge bg-warning text-dark">Pending</span>{% endif %}</td>
+              <td>
+                <div class="d-flex gap-1">
+                  <form method="POST" action="{{ url_for('restock.mark_done', entry_id=r.id) }}">
+                    <button class="btn btn-sm btn-outline-success py-0 px-1" title="Toggle done"><i class="bi bi-check2"></i></button>
+                  </form>
+                  <form method="POST" action="{{ url_for('restock.delete_entry', entry_id=r.id) }}"
+                        onsubmit="return confirm('Delete?')">
+                    <button class="btn btn-sm btn-outline-danger py-0 px-1"><i class="bi bi-trash"></i></button>
+                  </form>
+                </div>
+              </td>
+            </tr>{% endfor %}
+          </tbody>
+        </table>
+        {% else %}
+        <div class="text-center py-4 text-muted"><i class="bi bi-bell fs-2 d-block mb-2"></i>No reminders yet.</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+document.getElementById('rr-product')?.addEventListener('change',function(){
+  document.getElementById('rr-price').value=this.options[this.selectedIndex].dataset.cost||0;updateTotal();
+});
+function updateTotal(){
+  const q=parseFloat(document.getElementById('rr-qty')?.value)||0;
+  const p=parseFloat(document.getElementById('rr-price')?.value)||0;
+  document.getElementById('rr-total').textContent='₹'+(q*p).toFixed(2);
+}
+document.getElementById('rr-qty')?.addEventListener('input',updateTotal);
+document.getElementById('rr-price')?.addEventListener('input',updateTotal);
+</script>
+{% endblock %}

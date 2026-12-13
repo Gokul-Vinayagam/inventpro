@@ -1,0 +1,284 @@
+{% extends 'base.html' %}
+{% block title %}{{ customer.name }}{% endblock %}
+{% block page_title %}{{ customer.name }} — Lending Detail{% endblock %}
+{% block content %}
+
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+  <a href="{{ url_for('lending.index') }}" class="btn btn-outline-secondary">
+    <i class="bi bi-arrow-left me-1"></i>Back
+  </a>
+  <div class="d-flex gap-2 flex-wrap">
+
+    <button class="btn btn-warning text-dark" data-bs-toggle="modal" data-bs-target="#borrowModal">
+      <i class="bi bi-box-arrow-up me-1"></i>Add Borrow
+    </button>
+
+    <button class="btn btn-success" data-bs-toggle="modal" data-bs-target="#paymentModal">
+      <i class="bi bi-cash me-1"></i>Record Payment
+    </button>
+
+    {% if customer.phone and customer.remaining_balance > 0 %}
+    <!-- WhatsApp Button — opens wa.me with pre-filled message, no auto-send -->
+    <a href="#" id="whatsapp-btn"
+       class="btn btn-whatsapp"
+       target="_blank" rel="noopener noreferrer"
+       title="Send WhatsApp reminder to {{ customer.name }}">
+      <i class="bi bi-whatsapp me-1"></i>Send WhatsApp
+    </a>
+    {% elif not customer.phone %}
+    <button class="btn btn-whatsapp disabled" disabled title="No phone number saved">
+      <i class="bi bi-whatsapp me-1"></i>No Phone
+    </button>
+    {% endif %}
+
+    <form method="POST" action="{{ url_for('lending.delete_customer', customer_id=customer.id) }}"
+          onsubmit="return confirm('Delete {{ customer.name }} and all records?')">
+      <button class="btn btn-outline-danger" title="Delete customer">
+        <i class="bi bi-trash"></i>
+      </button>
+    </form>
+
+  </div>
+</div>
+
+<!-- Stats Row -->
+<div class="row g-3 mb-4">
+  <div class="col-md-3">
+    <div class="stat-card stat-blue">
+      <div class="stat-icon"><i class="bi bi-person"></i></div>
+      <div class="stat-value" style="font-size:1rem; word-break:break-word;">{{ customer.name }}</div>
+      <div class="stat-label">{{ customer.phone or 'No phone' }}</div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="stat-card stat-red">
+      <div class="stat-icon"><i class="bi bi-box-arrow-up"></i></div>
+      <div class="stat-value">₹{{ "%.2f"|format(customer.total_borrowed) }}</div>
+      <div class="stat-label">Total Borrowed</div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="stat-card stat-green">
+      <div class="stat-icon"><i class="bi bi-cash-stack"></i></div>
+      <div class="stat-value">₹{{ "%.2f"|format(customer.total_paid) }}</div>
+      <div class="stat-label">Total Paid</div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="stat-card {% if customer.remaining_balance > 0 %}stat-orange{% else %}stat-teal{% endif %}">
+      <div class="stat-icon"><i class="bi bi-wallet2"></i></div>
+      <div class="stat-value">₹{{ "%.2f"|format(customer.remaining_balance) }}</div>
+      <div class="stat-label">Remaining Balance</div>
+    </div>
+  </div>
+</div>
+
+<!-- Paid off banner -->
+{% if customer.remaining_balance <= 0 and customer.total_borrowed > 0 %}
+<div class="alert alert-success d-flex align-items-center gap-2 mb-3">
+  <i class="bi bi-check-circle-fill fs-5"></i>
+  <strong>{{ customer.name }} has fully cleared their balance. No pending amount.</strong>
+</div>
+{% endif %}
+
+<div class="row g-3">
+
+  <!-- Borrow Transactions -->
+  <div class="col-xl-6">
+    <div class="card h-100">
+      <div class="card-header">
+        <i class="bi bi-box-arrow-up text-warning me-2"></i>Borrow Transactions
+        <span class="badge bg-secondary ms-1">{{ transactions|length }}</span>
+      </div>
+      <div class="card-body p-0">
+        {% if transactions %}
+        <div class="table-responsive">
+          <table class="table table-sm mb-0">
+            <thead>
+              <tr><th>Date</th><th>Product / Note</th><th>Qty</th><th>Amount</th></tr>
+            </thead>
+            <tbody>
+              {% for t in transactions %}
+              <tr>
+                <td class="small text-muted">{{ t.transaction_date.strftime('%d %b %Y') }}</td>
+                <td>{{ t.product_name or t.note or '—' }}</td>
+                <td>{{ t.quantity }}</td>
+                <td class="text-danger fw-bold">₹{{ "%.2f"|format(t.total_amount) }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+        <div class="text-center py-4 text-muted">No borrow transactions yet.</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Payments -->
+  <div class="col-xl-6">
+    <div class="card h-100">
+      <div class="card-header">
+        <i class="bi bi-cash text-success me-2"></i>Payments
+        <span class="badge bg-secondary ms-1">{{ payments|length }}</span>
+      </div>
+      <div class="card-body p-0">
+        {% if payments %}
+        <div class="table-responsive">
+          <table class="table table-sm mb-0">
+            <thead>
+              <tr><th>Date</th><th>Amount</th><th>Note</th></tr>
+            </thead>
+            <tbody>
+              {% for p in payments %}
+              <tr>
+                <td class="small text-muted">{{ p.payment_date.strftime('%d %b %Y') }}</td>
+                <td class="text-success fw-bold">₹{{ "%.2f"|format(p.amount) }}</td>
+                <td>{{ p.note or '—' }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+        <div class="text-center py-4 text-muted">No payments recorded yet.</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+</div><!-- /row -->
+
+
+<!-- ══ Borrow Modal ══════════════════════════════════════════════════════ -->
+<div class="modal fade" id="borrowModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title"><i class="bi bi-box-arrow-up me-2"></i>Add Borrow Transaction</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <form method="POST" action="{{ url_for('lending.borrow') }}">
+        <input type="hidden" name="customer_id" value="{{ customer.id }}">
+        <div class="modal-body">
+          <div class="mb-3">
+            <label class="form-label">Product <span class="text-muted">(optional)</span></label>
+            <select name="product_id" class="form-select" id="borrow-product">
+              <option value="">— No product (cash / other) —</option>
+              {% for p in products %}
+              <option value="{{ p.id }}" data-price="{{ p.selling_price }}">
+                {{ p.name }} &nbsp;(Stock: {{ p.quantity }})
+              </option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="row g-2">
+            <div class="col-6">
+              <label class="form-label">Quantity</label>
+              <input type="number" name="quantity" id="borrow-qty"
+                     class="form-control" value="1" min="1" required>
+            </div>
+            <div class="col-6">
+              <label class="form-label">Unit Price (₹)</label>
+              <input type="number" name="unit_price" id="borrow-price"
+                     class="form-control" value="0" min="0" step="0.01">
+            </div>
+          </div>
+          <div class="mt-3">
+            <label class="form-label">Note</label>
+            <input type="text" name="note" class="form-control" placeholder="Optional description">
+          </div>
+          <div class="alert alert-info mt-3 py-2 small mb-0" id="borrow-total">
+            Total: ₹0.00
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-warning text-dark">
+            <i class="bi bi-save me-1"></i>Save
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- ══ Payment Modal ════════════════════════════════════════════════════ -->
+<div class="modal fade" id="paymentModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title"><i class="bi bi-cash me-2"></i>Record Payment</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <form method="POST" action="{{ url_for('lending.payment') }}">
+        <input type="hidden" name="customer_id" value="{{ customer.id }}">
+        <div class="modal-body">
+          <div class="mb-3">
+            <label class="form-label">Amount (₹) *</label>
+            <input type="number" name="amount" class="form-control form-control-lg"
+                   value="{{ customer.remaining_balance }}"
+                   min="0.01" step="0.01" required>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Note</label>
+            <input type="text" name="note" class="form-control"
+                   placeholder="e.g. Cash, UPI, Cheque">
+          </div>
+          <div class="alert alert-warning py-2 small mb-0">
+            Remaining balance: <strong>₹{{ "%.2f"|format(customer.remaining_balance) }}</strong>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-success">
+            <i class="bi bi-save me-1"></i>Record Payment
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+// ── Borrow modal: auto-fill price from product ──────────────────────────
+document.getElementById('borrow-product')?.addEventListener('change', function () {
+  const price = this.options[this.selectedIndex].dataset.price || 0;
+  document.getElementById('borrow-price').value = price;
+  updateBorrowTotal();
+});
+function updateBorrowTotal() {
+  const qty   = parseFloat(document.getElementById('borrow-qty')?.value)   || 0;
+  const price = parseFloat(document.getElementById('borrow-price')?.value) || 0;
+  document.getElementById('borrow-total').textContent = `Total: ₹${(qty * price).toFixed(2)}`;
+}
+document.getElementById('borrow-qty')?.addEventListener('input',   updateBorrowTotal);
+document.getElementById('borrow-price')?.addEventListener('input', updateBorrowTotal);
+
+// ── WhatsApp button: build wa.me URL with pre-filled message ────────────
+(function () {
+  const btn = document.getElementById('whatsapp-btn');
+  if (!btn) return;
+
+  const rawPhone   = {{ (customer.phone or '') | tojson }};
+  const name       = {{ customer.name | tojson }};
+  const balance    = {{ ('%.2f' | format(customer.remaining_balance)) | tojson }};
+
+  // Sanitise phone: strip spaces, dashes, brackets; ensure leading +
+  let phone = rawPhone.replace(/[\s\-\(\)]/g, '');
+  if (!phone.startsWith('+')) {
+    // Assume India (+91) if no country code — change if needed
+    phone = '+91' + phone.replace(/^0+/, '');
+  }
+
+  const message = `Hi ${name}, you have a pending amount of ₹${balance} at our store. Kindly repay at your earliest convenience. Thank you.`;
+  const waUrl   = `https://wa.me/${phone.replace('+', '')}?text=${encodeURIComponent(message)}`;
+
+  btn.href = waUrl;
+})();
+</script>
+{% endblock %}

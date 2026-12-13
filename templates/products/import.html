@@ -1,0 +1,55 @@
+{% extends 'base.html' %}
+{% block title %}Import Products{% endblock %}
+{% block page_title %}Import Products from Excel{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+<div class="col-xl-7">
+<div class="card">
+  <div class="card-header"><i class="bi bi-file-earmark-excel me-2 text-success"></i>Import Products from Excel</div>
+  <div class="card-body">
+    <div class="alert alert-info">
+      <strong>Excel File Format:</strong><br>
+      Your Excel file must have these column headers (case-insensitive):
+      <code>name</code>, <code>model</code>, <code>category</code>, <code>quantity</code>, <code>cost_price</code>, <code>selling_price</code>, <code>restock_threshold</code>
+    </div>
+    <form method="POST" enctype="multipart/form-data">
+      <div class="mb-3">
+        <label class="form-label">Select Excel File (.xlsx or .xls)</label>
+        <input type="file" name="excel_file" class="form-control" accept=".xlsx,.xls" required>
+      </div>
+      <div class="d-flex gap-2">
+        <button type="submit" class="btn btn-success"><i class="bi bi-upload me-2"></i>Import</button>
+        <a href="{{ url_for('products.index') }}" class="btn btn-outline-secondary">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="card mt-3">
+  <div class="card-header">Sample Excel Structure</div>
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="table table-bordered mb-0 small">
+        <thead class="table-light">
+          <tr>
+            <th>name</th><th>model</th><th>category</th><th>quantity</th>
+            <th>cost_price</th><th>selling_price</th><th>restock_threshold</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Samsung TV</td><td>UA55AU7700</td><td>Electronics</td>
+            <td>10</td><td>25000</td><td>32000</td><td>2</td>
+          </tr>
+          <tr>
+            <td>Sony Headphones</td><td>WH-1000XM5</td><td>Audio</td>
+            <td>25</td><td>18000</td><td>24000</td><td>5</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+</div>
+</div>
+{% endblock %}

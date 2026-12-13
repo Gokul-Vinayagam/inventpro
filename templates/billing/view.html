@@ -1,0 +1,112 @@
+{% extends 'base.html' %}
+{% block title %}{{ bill.bill_number }}{% endblock %}
+{% block page_title %}Bill — {{ bill.bill_number }}{% endblock %}
+{% block head %}
+<style>
+@media print {
+  .sidebar, .topbar, .no-print { display: none !important; }
+  .main-content { margin-left: 0 !important; }
+  .content-area { padding: 0 !important; }
+  .bill-paper { box-shadow: none !important; border: none !important; max-width: 100% !important; }
+}
+</style>
+{% endblock %}
+{% block content %}
+<div class="d-flex gap-2 mb-3 no-print">
+  <a href="{{ url_for('billing.list_bills') }}" class="btn btn-outline-secondary">
+    <i class="bi bi-arrow-left me-1"></i>Back
+  </a>
+  <button onclick="window.print()" class="btn btn-primary">
+    <i class="bi bi-printer me-2"></i>Print
+  </button>
+  <form method="POST" action="{{ url_for('billing.delete_bill', bill_id=bill.id) }}"
+        class="ms-auto" onsubmit="return confirm('Delete this bill permanently?')">
+    <button class="btn btn-outline-danger"><i class="bi bi-trash me-1"></i>Delete Bill</button>
+  </form>
+</div>
+
+<div class="row justify-content-center">
+<div class="col-xl-7 col-lg-9">
+<div class="card bill-paper">
+  <div class="card-body p-5">
+    <div class="text-center mb-4">
+      <h2 class="fw-bold mb-0"><i class="bi bi-boxes me-2 text-primary"></i>InventPro</h2>
+      <p class="text-muted mb-0 small">Inventory & Billing System</p>
+      <hr class="my-3">
+    </div>
+
+    <div class="row mb-4">
+      <div class="col-6">
+        <div class="small text-muted mb-1 fw-semibold text-uppercase">Bill Details</div>
+        <table class="table table-sm table-borderless mb-0 small">
+          <tr><td class="text-muted ps-0" style="width:90px;">Bill No:</td>
+              <td><strong class="text-primary">{{ bill.bill_number }}</strong></td></tr>
+          <tr><td class="text-muted ps-0">Date:</td>
+              <td>{{ bill.bill_date.strftime('%d %B %Y') }}</td></tr>
+          <tr><td class="text-muted ps-0">Time:</td>
+              <td>{{ bill.bill_date.strftime('%H:%M:%S') }}</td></tr>
+        </table>
+      </div>
+      <div class="col-6 text-end">
+        <div class="small text-muted fw-semibold text-uppercase mb-1">Billed To</div>
+        <div class="fw-bold fs-5">{{ bill.customer_name }}</div>
+        {% if bill.customer_phone %}
+        <div class="text-muted small"><i class="bi bi-telephone me-1"></i>{{ bill.customer_phone }}</div>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="table-responsive">
+      <table class="table table-bordered">
+        <thead class="table-dark">
+          <tr>
+            <th>#</th>
+            <th>Product</th>
+            <th class="text-center">Qty</th>
+            <th class="text-end">Unit Price</th>
+            <th class="text-end">Total</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in bill.items %}
+          <tr>
+            <td>{{ loop.index }}</td>
+            <td>{{ item.product_name }}</td>
+            <td class="text-center">{{ item.quantity }}</td>
+            <td class="text-end">₹{{ "%.2f"|format(item.unit_price) }}</td>
+            <td class="text-end"><strong>₹{{ "%.2f"|format(item.total_price) }}</strong></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+        <tfoot>
+          <tr>
+            <td colspan="4" class="text-end text-muted">Subtotal:</td>
+            <td class="text-end">₹{{ "%.2f"|format(bill.subtotal) }}</td>
+          </tr>
+          {% if bill.discount > 0 %}
+          <tr>
+            <td colspan="4" class="text-end text-danger">Discount:</td>
+            <td class="text-end text-danger">- ₹{{ "%.2f"|format(bill.discount) }}</td>
+          </tr>
+          {% endif %}
+          <tr class="table-success">
+            <td colspan="4" class="text-end fw-bold fs-5">TOTAL:</td>
+            <td class="text-end fw-bold fs-5">₹{{ "%.2f"|format(bill.final_total) }}</td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+
+    <div class="text-end text-muted small no-print mt-2">
+      Profit on this bill: <strong class="text-success">₹{{ "%.2f"|format(bill.profit) }}</strong>
+    </div>
+
+    <hr class="mt-4">
+    <div class="text-center text-muted small">
+      Thank you for your purchase! &nbsp;·&nbsp; Powered by <strong>InventPro</strong>
+    </div>
+  </div>
+</div>
+</div>
+</div>
+{% endblock %}

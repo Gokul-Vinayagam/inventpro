@@ -1,0 +1,148 @@
+{% extends 'base.html' %}
+{% block title %}Analytics{% endblock %}
+{% block page_title %}Analytics{% endblock %}
+{% block content %}
+
+<!-- FEATURE 9: Daily Profit Dashboard -->
+<div class="card mb-3">
+  <div class="card-header d-flex align-items-center justify-content-between">
+    <span><i class="bi bi-sun me-2 text-warning"></i><b>Today's Profit Dashboard</b></span>
+    <button class="btn btn-sm btn-outline-warning" onclick="loadDailyProfit()"><i class="bi bi-arrow-clockwise"></i> Refresh</button>
+  </div>
+  <div class="card-body">
+    <div class="row g-3" id="daily-profit-row">
+      <div class="col text-center text-muted py-3">Loading…</div>
+    </div>
+  </div>
+</div>
+
+<!-- Charts -->
+<div class="row g-3 mb-3">
+  <div class="col-12">
+    <div class="card">
+      <div class="card-header"><i class="bi bi-graph-up-arrow me-2 text-success"></i>Daily Sales &amp; Profit — Last 30 Days</div>
+      <div class="card-body"><div id="chart-daily" style="height:280px;"></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- FEATURE 9: Monthly Revenue Graph -->
+<div class="row g-3 mb-3">
+  <div class="col-xl-8">
+    <div class="card h-100">
+      <div class="card-header"><i class="bi bi-bar-chart me-2 text-primary"></i>Monthly Revenue — Last 12 Months</div>
+      <div class="card-body"><div id="chart-monthly" style="height:280px;"></div></div>
+    </div>
+  </div>
+  <div class="col-xl-4">
+    <div class="card h-100">
+      <div class="card-header"><i class="bi bi-pie-chart me-2 text-warning"></i>Category-wise Sales</div>
+      <div class="card-body"><div id="chart-category" style="height:280px;"></div></div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-12">
+    <div class="card">
+      <div class="card-header"><i class="bi bi-trophy me-2 text-danger"></i>Top Selling Products — Last 30 Days</div>
+      <div class="card-body"><div id="chart-top-products" style="height:280px;"></div></div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='vendor/echarts/echarts.min.js') }}"></script>
+<script>
+const charts = {};
+
+function loadDailyProfit() {
+  fetch('/analytics/daily-profit').then(r=>r.json()).then(d=>{
+    document.getElementById('daily-profit-row').innerHTML = `
+      <div class="col-md-2 col-6"><div class="stat-card stat-green text-center p-3">
+        <div class="stat-icon"><i class="bi bi-cash-stack"></i></div>
+        <div class="stat-value">₹${d.today_sales.toLocaleString()}</div>
+        <div class="stat-label">Today Sales</div></div></div>
+      <div class="col-md-2 col-6"><div class="stat-card stat-orange text-center p-3">
+        <div class="stat-icon"><i class="bi bi-currency-rupee"></i></div>
+        <div class="stat-value">₹${d.today_profit.toLocaleString()}</div>
+        <div class="stat-label">Today Profit</div></div></div>
+      <div class="col-md-3 col-6"><div class="stat-card stat-red text-center p-3">
+        <div class="stat-icon"><i class="bi bi-people"></i></div>
+        <div class="stat-value">₹${d.pending_lending.toLocaleString()}</div>
+        <div class="stat-label">Pending Lending</div></div></div>
+      <div class="col-md-2 col-6"><div class="stat-card stat-purple text-center p-3">
+        <div class="stat-icon"><i class="bi bi-exclamation-triangle"></i></div>
+        <div class="stat-value">${d.low_stock_count}</div>
+        <div class="stat-label">Low Stock Items</div></div></div>
+      <div class="col-md-3 col-6"><div class="stat-card stat-teal text-center p-3">
+        <div class="stat-icon"><i class="bi bi-trophy"></i></div>
+        <div class="stat-value" style="font-size:.9rem;">${d.top_today}</div>
+        <div class="stat-label">Top Product Today</div></div></div>`;
+  }).catch(()=>{
+    document.getElementById('daily-profit-row').innerHTML='<div class="col text-muted text-center">No data yet. Create some bills first!</div>';
+  });
+}
+
+function initCharts(data) {
+  charts.daily = echarts.init(document.getElementById('chart-daily'));
+  charts.daily.setOption({
+    tooltip:{trigger:'axis'},legend:{data:['Sales','Profit']},
+    xAxis:{type:'category',data:data.daily.map(d=>d.date),axisLabel:{rotate:45}},
+    yAxis:{type:'value',axisLabel:{formatter:'₹{value}'}},
+    series:[
+      {name:'Sales',type:'line',smooth:true,data:data.daily.map(d=>d.sales),
+       itemStyle:{color:'#0d6efd'},areaStyle:{opacity:.1}},
+      {name:'Profit',type:'line',smooth:true,data:data.daily.map(d=>d.profit),
+       itemStyle:{color:'#198754'},areaStyle:{opacity:.1}}],
+    grid:{left:60,right:20,bottom:60,top:40}
+  });
+
+  charts.monthly = echarts.init(document.getElementById('chart-monthly'));
+  charts.monthly.setOption({
+    tooltip:{trigger:'axis'},legend:{data:['Revenue','Profit']},
+    xAxis:{type:'category',data:data.monthly.map(d=>d.month),axisLabel:{rotate:30}},
+    yAxis:{type:'value',axisLabel:{formatter:'₹{value}'}},
+    series:[
+      {name:'Revenue',type:'bar',data:data.monthly.map(d=>d.revenue),
+       itemStyle:{color:'#0d6efd',borderRadius:[4,4,0,0]}},
+      {name:'Profit',type:'bar',data:data.monthly.map(d=>d.profit),
+       itemStyle:{color:'#198754',borderRadius:[4,4,0,0]}}],
+    grid:{left:60,right:20,bottom:60,top:40}
+  });
+
+  charts.category = echarts.init(document.getElementById('chart-category'));
+  charts.category.setOption({
+    tooltip:{trigger:'item',formatter:'{b}: ₹{c} ({d}%)'},
+    legend:{orient:'vertical',left:'left'},
+    series:[{name:'Sales',type:'pie',radius:['40%','70%'],
+      data:data.categories.length>0?data.categories:[{name:'No Data',value:1}],
+      label:{show:true,formatter:'{b}\n{d}%'}}]
+  });
+
+  charts.topProducts = echarts.init(document.getElementById('chart-top-products'));
+  const tp=data.top_products;
+  charts.topProducts.setOption({
+    tooltip:{trigger:'axis',axisPointer:{type:'shadow'}},
+    xAxis:{type:'category',data:tp.map(p=>p.name),axisLabel:{rotate:20,interval:0}},
+    yAxis:[{type:'value',name:'Qty'},{type:'value',name:'Revenue (₹)',position:'right',axisLabel:{formatter:'₹{value}'}}],
+    series:[
+      {name:'Qty Sold',type:'bar',data:tp.map(p=>p.qty),itemStyle:{color:'#fd7e14',borderRadius:[4,4,0,0]}},
+      {name:'Revenue',type:'line',yAxisIndex:1,data:tp.map(p=>p.revenue),itemStyle:{color:'#0dcaf0'},smooth:true}],
+    legend:{data:['Qty Sold','Revenue']},
+    grid:{left:60,right:70,bottom:70,top:40}
+  });
+}
+
+loadDailyProfit();
+fetch('/analytics/data').then(r=>r.json()).then(initCharts)
+  .catch(()=>{
+    ['chart-daily','chart-monthly','chart-category','chart-top-products'].forEach(id=>{
+      document.getElementById(id).innerHTML='<div class="text-center text-muted py-5">No data yet.</div>';
+    });
+  });
+
+window.addEventListener('resize',()=>Object.values(charts).forEach(c=>c.resize()));
+</script>
+{% endblock %}

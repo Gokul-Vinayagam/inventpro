@@ -1,0 +1,290 @@
+{% extends 'base.html' %}
+{% block title %}New Bill{% endblock %}
+{% block page_title %}New Bill — POS{% endblock %}
+{% block content %}
+<div class="row g-3">
+  <!-- LEFT: Search + Barcode -->
+  <div class="col-xl-5">
+    <div class="card">
+      <div class="card-header"><i class="bi bi-search me-2 text-primary"></i>Search / Scan Products</div>
+      <div class="card-body">
+        <!-- FEATURE 1: Barcode Scanner -->
+        <div class="input-group mb-2">
+          <span class="input-group-text bg-orange text-white"><i class="bi bi-upc-scan"></i></span>
+          <input type="text" id="barcode-input" class="form-control"
+                 placeholder="Scan barcode here…" autocomplete="off">
+        </div>
+        <input type="text" id="product-search" class="form-control mb-3"
+               placeholder="Or type product name…">
+        <div id="search-results" style="max-height:420px;overflow-y:auto;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RIGHT: Bill Builder -->
+  <div class="col-xl-7">
+    <div class="card">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-receipt me-2 text-success"></i>Bill Items</span>
+        <button class="btn btn-sm btn-outline-danger" id="clear-bill"><i class="bi bi-trash me-1"></i>Clear</button>
+      </div>
+      <div class="card-body p-0">
+        <div class="table-responsive">
+          <table class="table mb-0">
+            <thead><tr><th>Product</th><th style="width:90px;">Qty</th><th>Unit ₹</th><th>Total</th><th></th></tr></thead>
+            <tbody id="bill-items">
+              <tr id="empty-row"><td colspan="5" class="text-center py-5 text-muted">
+                <i class="bi bi-cart3 fs-2 d-block mb-2 text-secondary"></i>
+                Add products via search or scan barcode</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="card-footer">
+        <div class="row g-2 mb-3">
+          <div class="col-md-4">
+            <label class="form-label small fw-semibold">Customer Name</label>
+            <input type="text" id="customer-name" class="form-control" placeholder="Walk-in Customer">
+          </div>
+          <div class="col-md-4">
+            <label class="form-label small fw-semibold">Contact (Optional)</label>
+            <input type="text" id="customer-phone" class="form-control" placeholder="Phone number">
+          </div>
+          <div class="col-md-4">
+            <label class="form-label small fw-semibold">Discount (₹)</label>
+            <input type="number" id="discount" class="form-control" value="0" min="0" step="0.01">
+          </div>
+        </div>
+        <div class="d-flex justify-content-between align-items-end pt-2 border-top">
+          <div>
+            <div class="text-muted small">Subtotal: <strong id="subtotal-display">₹0.00</strong></div>
+            <div class="text-muted small">Discount: <strong class="text-danger" id="discount-display">₹0.00</strong></div>
+            <div class="fs-4 fw-bold mt-1">Total: <span id="total-display" class="text-success">₹0.00</span></div>
+          </div>
+          <div class="d-flex gap-2">
+            <!-- FEATURE 10: WhatsApp Bill Send -->
+            <button class="btn btn-whatsapp" id="wa-send-btn" disabled>
+              <i class="bi bi-whatsapp me-1"></i>Send Bill
+            </button>
+            <button class="btn btn-primary btn-lg px-4" id="generate-bill">
+              <i class="bi bi-printer me-2"></i>Generate Bill
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Success Modal -->
+<div class="modal fade" id="billModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header bg-success text-white">
+        <h5 class="modal-title"><i class="bi bi-check-circle-fill me-2"></i>Bill Generated!</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body text-center py-4">
+        <div class="fs-3 fw-bold text-primary mb-1" id="modal-bill-number"></div>
+        <div class="text-muted mb-1" id="modal-customer"></div>
+        <div class="fs-5 text-success fw-bold" id="modal-bill-total"></div>
+      </div>
+      <div class="modal-footer justify-content-center gap-2">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">New Bill</button>
+        <a href="#" class="btn btn-primary" id="view-bill-link" target="_blank">
+          <i class="bi bi-eye me-1"></i>View & Print</a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let billItems = [];
+let lastBillData = null;
+
+const fmt = v => '₹' + parseFloat(v).toFixed(2);
+
+function updateTotals() {
+  const sub  = billItems.reduce((s,i) => s + i.price * i.qty, 0);
+  const disc = parseFloat(document.getElementById('discount').value) || 0;
+  const tot  = Math.max(sub - disc, 0);
+  document.getElementById('subtotal-display').textContent = fmt(sub);
+  document.getElementById('discount-display').textContent = fmt(disc);
+  document.getElementById('total-display').textContent    = fmt(tot);
+  document.getElementById('wa-send-btn').disabled = billItems.length === 0;
+}
+
+function renderTable() {
+  const tbody = document.getElementById('bill-items');
+  if (!billItems.length) {
+    tbody.innerHTML = `<tr id="empty-row"><td colspan="5" class="text-center py-5 text-muted">
+      <i class="bi bi-cart3 fs-2 d-block mb-2 text-secondary"></i>Add products via search or scan</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = billItems.map((item,idx) => `
+    <tr>
+      <td><div class="fw-semibold">${item.name}</div>
+          <small class="text-muted">${item.category||''}${item.model?' · '+item.model:''}</small><br>
+          <small class="badge ${item.stock<=5?'bg-warning text-dark':'bg-success'}">Stock: ${item.stock-item.qty} left</small></td>
+      <td><input type="number" class="form-control form-control-sm qty-input"
+           value="${item.qty}" min="1" max="${item.stock}" data-idx="${idx}" style="width:72px;"></td>
+      <td>${fmt(item.price)}</td>
+      <td><strong class="text-success">${fmt(item.price*item.qty)}</strong></td>
+      <td><button class="btn btn-sm btn-outline-danger remove-item" data-idx="${idx}"><i class="bi bi-x-lg"></i></button></td>
+    </tr>`).join('');
+  document.querySelectorAll('.qty-input').forEach(inp => {
+    inp.addEventListener('input', function(){
+      let idx=+this.dataset.idx, val=parseInt(this.value)||1;
+      val=Math.min(Math.max(val,1),billItems[idx].stock);
+      this.value=billItems[idx].qty=val;
+      renderTable(); updateTotals();
+    });
+  });
+  document.querySelectorAll('.remove-item').forEach(btn => {
+    btn.addEventListener('click',function(){billItems.splice(+this.dataset.idx,1);renderTable();updateTotals();});
+  });
+}
+
+function addToBill(p) {
+  const ex = billItems.find(i=>i.id===p.id);
+  if (ex) {
+    if (ex.qty < ex.stock) { ex.qty++; renderTable(); updateTotals(); }
+    else alert(`Max stock (${ex.stock}) reached for "${p.name}"`);
+  } else {
+    billItems.push({id:p.id,name:p.name,model:p.model,category:p.category,
+                    price:p.selling_price,qty:1,stock:p.quantity});
+    renderTable(); updateTotals();
+  }
+}
+
+const searchProductMap = new Map();
+
+function renderSearchResults(products) {
+  const c = document.getElementById('search-results');
+  searchProductMap.clear();
+  if (!products.length) { c.innerHTML='<div class="text-center text-muted py-3">No products found</div>'; return; }
+  c.innerHTML = products.map(p => {
+    searchProductMap.set(String(p.id), p);
+    return `
+    <div class="d-flex justify-content-between align-items-center p-2 mb-1 rounded border search-item"
+         style="cursor:pointer;" data-pid="${p.id}">
+      <div><div class="fw-semibold">${p.name}</div>
+           <small class="text-muted">${p.category||'No category'}${p.model?' · '+p.model:''}</small></div>
+      <div class="text-end ms-2">
+        <div class="text-success fw-bold">${fmt(p.selling_price)}</div>
+        <span class="badge ${p.quantity<=5?'bg-warning text-dark':'bg-success'}">Stock: ${p.quantity}</span></div>
+    </div>`;
+  }).join('');
+}
+
+document.getElementById('search-results').addEventListener('click', e => {
+  const item = e.target.closest('.search-item');
+  if (!item) return;
+  const prod = searchProductMap.get(item.dataset.pid);
+  if (prod) addToBill(prod);
+});
+
+// Load all products on page load
+fetch('/billing/products/search?q=').then(r=>r.json()).then(renderSearchResults);
+
+let searchTimeout;
+document.getElementById('product-search').addEventListener('input',function(){
+  clearTimeout(searchTimeout);
+  searchTimeout=setTimeout(()=>{
+    fetch(`/billing/products/search?q=${encodeURIComponent(this.value.trim())}`)
+      .then(r=>r.json()).then(renderSearchResults);
+  },250);
+});
+
+// FEATURE 1: Barcode scanner
+document.getElementById('barcode-input').addEventListener('keydown', function(e){
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    const bc = this.value.trim();
+    if (!bc) return;
+    fetch(`/scan-barcode/${encodeURIComponent(bc)}`)
+      .then(r=>r.json())
+      .then(data=>{
+        if (data.found) { addToBill(data); this.value=''; }
+        else { alert(data.message); this.value=''; }
+      });
+  }
+});
+
+document.getElementById('discount').addEventListener('input', updateTotals);
+
+document.getElementById('clear-bill').addEventListener('click',()=>{
+  if (!billItems.length || confirm('Clear all items?')) {
+    billItems=[]; renderTable(); updateTotals();
+    document.getElementById('discount').value='0';
+    document.getElementById('customer-name').value='';
+    document.getElementById('customer-phone').value='';
+    document.getElementById('product-search').value='';
+    document.getElementById('barcode-input').value='';
+  }
+});
+
+document.getElementById('generate-bill').addEventListener('click', function(){
+  if (!billItems.length) { alert('Please add at least one product.'); return; }
+  const btn=this;
+  btn.disabled=true;
+  btn.innerHTML='<span class="spinner-border spinner-border-sm me-2"></span>Processing…';
+  const payload = {
+    items: billItems.map(i=>({product_id:i.id,quantity:i.qty})),
+    customer_name:  document.getElementById('customer-name').value.trim(),
+    customer_phone: document.getElementById('customer-phone').value.trim(),
+    discount: parseFloat(document.getElementById('discount').value)||0,
+  };
+  fetch('/billing/create',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)})
+    .then(r=>r.json())
+    .then(data=>{
+      if (data.success) {
+        lastBillData = { ...payload, bill_number: data.bill_number,
+          items: billItems.map(i=>({...i})),
+          discount: payload.discount };
+        const sub=billItems.reduce((s,i)=>s+i.price*i.qty,0);
+        document.getElementById('modal-bill-number').textContent=data.bill_number;
+        document.getElementById('modal-customer').textContent=payload.customer_name||'Walk-in Customer';
+        document.getElementById('modal-bill-total').textContent='Total: '+fmt(Math.max(sub-payload.discount,0));
+        document.getElementById('view-bill-link').href=`/bills/${data.bill_id}`;
+        new bootstrap.Modal(document.getElementById('billModal')).show();
+        billItems=[]; renderTable(); updateTotals();
+        ['customer-name','customer-phone','product-search','barcode-input'].forEach(id=>document.getElementById(id).value='');
+        document.getElementById('discount').value='0';
+        fetch('/billing/products/search?q=').then(r=>r.json()).then(renderSearchResults);
+      } else { alert('Error: '+data.message); }
+    })
+    .catch(err=>alert('Network error: '+err))
+    .finally(()=>{btn.disabled=false;btn.innerHTML='<i class="bi bi-printer me-2"></i>Generate Bill';});
+});
+
+// FEATURE 10: WhatsApp bill send
+document.getElementById('wa-send-btn').addEventListener('click',function(){
+  if (!billItems.length) return;
+  const phone=document.getElementById('customer-phone').value.trim();
+  if (!phone) { alert('Please enter customer phone number to send WhatsApp.'); return; }
+  const name=document.getElementById('customer-name').value.trim()||'Customer';
+  const disc=parseFloat(document.getElementById('discount').value)||0;
+  const sub=billItems.reduce((s,i)=>s+i.price*i.qty,0);
+  const total=Math.max(sub-disc,0);
+  const date=new Date().toLocaleDateString('en-IN');
+  let msg=`*InventPro Invoice*\nDate: ${date}\nCustomer: ${name}\n\n*Items:*\n`;
+  billItems.forEach(i=>{ msg+=`• ${i.name} x${i.qty} = ${fmt(i.price*i.qty)}\n`; });
+  msg+=`\nSubtotal: ${fmt(sub)}`;
+  if(disc>0) msg+=`\nDiscount: -${fmt(disc)}`;
+  msg+=`\n*Total: ${fmt(total)}*\n\nThank you for your purchase!`;
+  let num=phone.replace(/[\s\-\(\)]/g,'');
+  if(!num.startsWith('+')) num='+91'+num.replace(/^0+/,'');
+  window.open(`https://wa.me/${num.replace('+','')}?text=${encodeURIComponent(msg)}`,'_blank');
+});
+
+document.getElementById('search-results').addEventListener('mouseover',e=>{
+  const item=e.target.closest('.search-item');if(item)item.classList.add('bg-light');
+});
+document.getElementById('search-results').addEventListener('mouseout',e=>{
+  const item=e.target.closest('.search-item');if(item)item.classList.remove('bg-light');
+});
+</script>
+{% endblock %}

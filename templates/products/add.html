@@ -1,0 +1,59 @@
+{% extends 'base.html' %}
+{% block title %}Add Product{% endblock %}
+{% block page_title %}Add Product{% endblock %}
+{% block content %}
+<div class="row justify-content-center"><div class="col-xl-8">
+<div class="card">
+  <div class="card-header d-flex justify-content-between align-items-center">
+    <span><i class="bi bi-plus-circle me-2"></i>Add New Product</span>
+    <a href="{{ url_for('products.manage_columns') }}" class="btn btn-sm btn-outline-secondary">
+      <i class="bi bi-sliders me-1"></i>Manage Columns</a>
+  </div>
+  <div class="card-body">
+    <form method="POST" action="{{ url_for('products.add') }}">
+      <div class="row g-3">
+        <div class="col-md-6"><label class="form-label">Product Name *</label>
+          <input type="text" name="name" class="form-control" required placeholder="e.g. Samsung TV"></div>
+        <div class="col-md-6"><label class="form-label">Model</label>
+          <input type="text" name="model" class="form-control" placeholder="e.g. UA55AU7700"></div>
+        <div class="col-md-6"><label class="form-label">Category</label>
+          <input type="text" name="category" class="form-control" placeholder="e.g. Electronics"></div>
+        <div class="col-md-6"><label class="form-label">Quantity</label>
+          <input type="number" name="quantity" class="form-control" value="0" min="0" required></div>
+        <div class="col-md-4"><label class="form-label">Cost Price (₹)</label>
+          <input type="number" name="cost_price" class="form-control" value="0" min="0" step="0.01" required></div>
+        <div class="col-md-4"><label class="form-label">Selling Price (₹)</label>
+          <input type="number" name="selling_price" class="form-control" value="0" min="0" step="0.01" required></div>
+        <div class="col-md-4"><label class="form-label">Restock Threshold</label>
+          <input type="number" name="restock_threshold" class="form-control" value="5" min="0" required></div>
+        <div class="col-md-6"><label class="form-label"><i class="bi bi-upc-scan me-1"></i>Barcode</label>
+          <input type="text" name="barcode" class="form-control" placeholder="Scan or type barcode"></div>
+        <div class="col-md-6"><label class="form-label"><i class="bi bi-calendar-x me-1"></i>Expiry Date (optional)</label>
+          <input type="date" name="expiry_date" class="form-control"></div>
+        <div class="col-md-6"><label class="form-label"><i class="bi bi-truck me-1"></i>Supplier (optional)</label>
+          <select name="supplier_id" class="form-select">
+            <option value="">— No Supplier —</option>
+            {% for s in suppliers %}<option value="{{ s.id }}">{{ s.name }}{% if s.phone %} ({{ s.phone }}){% endif %}</option>{% endfor %}
+          </select></div>
+        {% if columns %}
+        <div class="col-12">
+          <hr class="my-1">
+          <div class="text-muted small fw-semibold mb-2"><i class="bi bi-columns-gap me-1"></i>Custom Columns</div>
+          <div class="row g-2">
+            {% for col in columns %}
+            <div class="col-md-4"><label class="form-label">{{ col.col_label }}</label>
+              <input type="text" name="extra_{{ col.col_key }}" class="form-control" placeholder="{{ col.col_label }}"></div>
+            {% endfor %}
+          </div>
+        </div>
+        {% endif %}
+      </div>
+      <div class="mt-4 d-flex gap-2">
+        <button type="submit" class="btn btn-primary"><i class="bi bi-save me-2"></i>Save Product</button>
+        <a href="{{ url_for('products.index') }}" class="btn btn-outline-secondary">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+</div></div>
+{% endblock %}

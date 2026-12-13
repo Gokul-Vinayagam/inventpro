@@ -1,0 +1,112 @@
+{% extends 'base.html' %}
+{% block title %}Bills List{% endblock %}
+{% block page_title %}Bills List{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+  <form class="d-flex gap-2" method="GET">
+    <input type="text" name="search" class="form-control" style="min-width:240px;"
+           placeholder="Search bill no. or customer…" value="{{ search }}">
+    <button class="btn btn-outline-primary" type="submit"><i class="bi bi-search"></i></button>
+    {% if search %}
+    <a href="{{ url_for('billing.list_bills') }}" class="btn btn-outline-secondary">Clear</a>
+    {% endif %}
+  </form>
+  <a href="{{ url_for('billing.index') }}" class="btn btn-primary">
+    <i class="bi bi-plus-circle me-1"></i>New Bill
+  </a>
+</div>
+
+<div class="card">
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="table table-hover mb-0">
+        <thead>
+          <tr>
+            <th>Bill No.</th>
+            <th>Customer</th>
+            <th>Contact</th>
+            <th>Date & Time</th>
+            <th>Items</th>
+            <th>Subtotal</th>
+            <th>Discount</th>
+            <th>Total</th>
+            <th>Profit</th>
+            <th class="text-center">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for b in bills.items %}
+          <tr>
+            <td><strong class="text-primary">{{ b.bill_number }}</strong></td>
+            <td>{{ b.customer_name }}</td>
+            <td>{{ b.customer_phone or '—' }}</td>
+            <td>{{ b.bill_date.strftime('%d %b %Y, %H:%M') }}</td>
+            <td><span class="badge bg-secondary">{{ b.items|length }}</span></td>
+            <td>₹{{ "%.2f"|format(b.subtotal) }}</td>
+            <td>
+              {% if b.discount > 0 %}
+                <span class="text-danger">-₹{{ "%.2f"|format(b.discount) }}</span>
+              {% else %}—{% endif %}
+            </td>
+            <td><strong class="text-success">₹{{ "%.2f"|format(b.final_total) }}</strong></td>
+            <td><span class="text-info">₹{{ "%.2f"|format(b.profit) }}</span></td>
+            <td class="text-center">
+              <div class="d-flex gap-1 justify-content-center">
+                <a href="{{ url_for('billing.view_bill', bill_id=b.id) }}"
+                   class="btn btn-sm btn-outline-primary" title="View">
+                  <i class="bi bi-eye"></i>
+                </a>
+                <form method="POST" action="{{ url_for('billing.delete_bill', bill_id=b.id) }}"
+                      class="d-inline" onsubmit="return confirm('Delete bill {{ b.bill_number }}? This cannot be undone.')">
+                  <button class="btn btn-sm btn-outline-danger" title="Delete">
+                    <i class="bi bi-trash"></i>
+                  </button>
+                </form>
+              </div>
+            </td>
+          </tr>
+          {% else %}
+          <tr>
+            <td colspan="10" class="text-center py-5 text-muted">
+              <i class="bi bi-receipt fs-2 d-block mb-2"></i>
+              No bills found.
+              <a href="{{ url_for('billing.index') }}">Create your first bill!</a>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% if bills.pages > 1 %}
+  <div class="card-footer">
+    <nav>
+      <ul class="pagination pagination-sm mb-0 justify-content-center">
+        {% if bills.has_prev %}
+        <li class="page-item">
+          <a class="page-link" href="?page={{ bills.prev_num }}&search={{ search }}">‹ Prev</a>
+        </li>
+        {% endif %}
+        {% for p in bills.iter_pages(left_edge=2, right_edge=2, left_current=2, right_current=2) %}
+          {% if p %}
+            <li class="page-item {% if p == bills.page %}active{% endif %}">
+              <a class="page-link" href="?page={{ p }}&search={{ search }}">{{ p }}</a>
+            </li>
+          {% else %}
+            <li class="page-item disabled"><span class="page-link">…</span></li>
+          {% endif %}
+        {% endfor %}
+        {% if bills.has_next %}
+        <li class="page-item">
+          <a class="page-link" href="?page={{ bills.next_num }}&search={{ search }}">Next ›</a>
+        </li>
+        {% endif %}
+      </ul>
+    </nav>
+  </div>
+  {% endif %}
+  <div class="card-footer text-muted small">
+    Showing {{ bills.items|length }} of {{ bills.total }} bill(s)
+  </div>
+</div>
+{% endblock %}

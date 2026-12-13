@@ -1,0 +1,98 @@
+{% extends 'base.html' %}
+{% block title %}Products{% endblock %}
+{% block page_title %}Products{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+  <form class="d-flex gap-2 flex-wrap" method="GET">
+    <input type="text" name="search" class="form-control" style="min-width:200px;"
+           placeholder="Search products…" value="{{ search }}">
+    <select name="category" class="form-select" style="min-width:150px;">
+      <option value="">All Categories</option>
+      {% for c in categories %}
+      <option value="{{ c }}" {% if selected_category==c %}selected{% endif %}>{{ c }}</option>
+      {% endfor %}
+    </select>
+    <button class="btn btn-outline-primary" type="submit"><i class="bi bi-search"></i></button>
+    {% if search or selected_category %}
+    <a href="{{ url_for('products.index') }}" class="btn btn-outline-secondary">Clear</a>
+    {% endif %}
+  </form>
+  <div class="d-flex gap-2 flex-wrap">
+    <a href="{{ url_for('products.manage_columns') }}" class="btn btn-outline-secondary">
+      <i class="bi bi-sliders me-1"></i>Columns</a>
+    <a href="{{ url_for('products.import_excel') }}" class="btn btn-outline-success">
+      <i class="bi bi-file-earmark-excel me-1"></i>Import Excel</a>
+    <a href="{{ url_for('products.add') }}" class="btn btn-primary">
+      <i class="bi bi-plus-circle me-1"></i>Add Product</a>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="table table-hover mb-0">
+        <thead>
+          <tr>
+            <th>#</th><th>Name</th><th>Model</th><th>Category</th>
+            <th>Qty</th><th>Cost ₹</th><th>Selling ₹</th><th>Margin</th>
+            <th>Barcode</th><th>Expiry</th><th>Threshold</th><th>Status</th>
+            {% for col in columns %}<th>{{ col.col_label }}</th>{% endfor %}
+            <th class="text-center">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for p in products %}
+          {% set extra = p.get_extra() %}
+          <tr>
+            <td class="text-muted small">{{ loop.index }}</td>
+            <td><strong>{{ p.name }}</strong></td>
+            <td>{{ p.model or '—' }}</td>
+            <td>{% if p.category %}<span class="badge bg-light text-dark border">{{ p.category }}</span>{% else %}—{% endif %}</td>
+            <td>
+              <span class="badge {% if p.quantity==0 %}bg-danger{% elif p.quantity<=p.restock_threshold %}bg-warning text-dark{% else %}bg-success{% endif %} fs-6 px-2">
+                {{ p.quantity }}</span>
+            </td>
+            <td>₹{{ "%.2f"|format(p.cost_price) }}</td>
+            <td>₹{{ "%.2f"|format(p.selling_price) }}</td>
+            <td>{% set m=p.selling_price-p.cost_price %}
+              <span class="fw-semibold {% if m>0 %}text-success{% else %}text-danger{% endif %}">₹{{ "%.2f"|format(m) }}</span></td>
+            <td><small class="text-muted">{{ p.barcode or '—' }}</small></td>
+            <td>
+              {% if p.expiry_date %}
+                {% set days=(p.expiry_date - now.date()).days %}
+                <span class="badge {% if days<0 %}bg-danger{% elif days<=5 %}bg-warning text-dark{% elif days<=10 %}bg-info text-dark{% else %}bg-light text-dark{% endif %}">
+                  {{ p.expiry_date.strftime('%d %b %Y') }}</span>
+              {% else %}—{% endif %}
+            </td>
+            <td>{{ p.restock_threshold }}</td>
+            <td>
+              {% if p.quantity==0 %}<span class="badge bg-danger">Out of Stock</span>
+              {% elif p.quantity<=p.restock_threshold %}<span class="badge bg-warning text-dark">Low Stock</span>
+              {% else %}<span class="badge bg-success">In Stock</span>{% endif %}
+            </td>
+            {% for col in columns %}
+            <td class="small">{{ extra.get(col.col_key, '—') }}</td>
+            {% endfor %}
+            <td>
+              <div class="d-flex gap-1 justify-content-center">
+                <a href="{{ url_for('products.edit', product_id=p.id) }}" class="btn btn-sm btn-outline-primary"><i class="bi bi-pencil"></i></a>
+                <form method="POST" action="{{ url_for('products.delete', product_id=p.id) }}"
+                      class="d-inline" onsubmit="return confirm('Delete product \'{{ p.name }}\'?')">
+                  <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+                </form>
+              </div>
+            </td>
+          </tr>
+          {% else %}
+          <tr><td colspan="20" class="text-center py-5 text-muted">
+            <i class="bi bi-box-seam fs-2 d-block mb-2"></i>
+            No products found. <a href="{{ url_for('products.add') }}">Add your first product!</a>
+          </td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div class="card-footer text-muted small">{{ products|length }} product(s){% if search or selected_category %} — filtered{% endif %}</div>
+</div>
+{% endblock %}
